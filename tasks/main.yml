@@ -1,0 +1,43 @@
+---
+# tasks file for roles/win_chocolatey
+
+# If time is skewed things break, probably should put this into 
+# common area (like ../lib/) and reuse it vs putting it into each
+# role. Maybe a meta/dependancy? 
+#
+- name: start time service
+  win_service:
+    name: 'W32Time'
+    start_mode: 'auto'
+    state: 'started'
+  tags: time
+
+- name: force resync of time
+  raw: 'W32tm /resync /force'
+  register: w32tm
+  failed_when: w32tm.rc != 0
+  changed_when: False
+  tags: time
+
+- name: install chocolatey
+  script: 'InstallChocolatey.ps1'
+  register: choco
+  failed_when: choco.rc != 0
+  changed_when: False
+  tags: chocolatey
+
+- name: feature enable allowGlobalConfirmation
+  raw: "choco feature enable -n=allowGlobalConfirmation"
+  register: feature
+  failed_when: feature.rc != 0
+  changed_when: False
+  tags: chocolatey
+
+- name: install/update chocolatey (choco)
+  win_chocolatey:
+    name: "{{ item }}"
+    state: "present"
+    upgrade: "True"
+  with_items:
+      - chocolatey
+  tags: chocolatey
