@@ -41,3 +41,11 @@
   with_items:
       - chocolatey
   tags: chocolatey
+
+- name: update installed packages
+  raw: "cup all"
+  register: cup
+  failed_when: cup.rc != 0
+  changed_when: False
+  tags: chocolatey
+  
