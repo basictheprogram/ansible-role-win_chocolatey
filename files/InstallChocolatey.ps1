@@ -17,6 +17,7 @@
 if ($PSVersionTable.psversion.Major -ge 3)
 {
     Write-Verbose "Powershell 3+"
+    $env:chocolateyUseWindowsCompression = 'false'
     iwr https://chocolatey.org/install.ps1 -UseBasicParsing | iex
 }
 else 
