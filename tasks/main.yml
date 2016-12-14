@@ -10,14 +10,14 @@
     name: 'W32Time'
     start_mode: 'auto'
     state: 'started'
-  tags: time
+  tags: chocolatey
 
 - name: force resync of time
   raw: 'W32tm /resync /force'
   register: w32tm
   failed_when: w32tm.rc != 0
   changed_when: False
-  tags: time
+  tags: chocolatey
 
 - name: install chocolatey
   script: 'InstallChocolatey.ps1'
@@ -40,9 +40,13 @@
     upgrade: "True"
   with_items:
       - chocolatey
+      - adobereader
+      - ccleaner
+      - firefox
+      - virtualclonedrive
   tags: chocolatey
 
-- name: update installed packages
+- name: update installed chocolatey packages
   raw: "cup all"
   register: cup
   failed_when: cup.rc != 0
