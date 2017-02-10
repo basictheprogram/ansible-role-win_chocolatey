@@ -40,10 +40,11 @@
     upgrade: "True"
   with_items:
       - chocolatey
-      - adobereader
       - ccleaner
       - firefox
       - virtualclonedrive
+      - cloneapp
+      - windirstat
   tags: chocolatey
 
 - name: update installed chocolatey packages
