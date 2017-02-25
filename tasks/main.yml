@@ -33,20 +33,6 @@
   changed_when: False
   tags: chocolatey
 
-- name: install/update chocolatey (choco)
-  win_chocolatey:
-    name: "{{ item }}"
-    state: "present"
-    upgrade: "True"
-  with_items:
-      - chocolatey
-      - ccleaner
-      - firefox
-      - virtualclonedrive
-      - cloneapp
-      - windirstat
-  tags: chocolatey
-
 - name: update installed chocolatey packages
   raw: "cup all"
   register: cup
