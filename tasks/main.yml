@@ -24,7 +24,7 @@
   register: choco
   failed_when: choco.rc != 0
   changed_when: False
-  tags: chocolatey
+  tags: chocolatey2
 
 - name: feature enable allowGlobalConfirmation
   raw: "choco feature enable -n=allowGlobalConfirmation"

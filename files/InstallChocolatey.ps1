@@ -13,15 +13,28 @@
    Example-One
 #>
 
+[CmdletBinding(SupportsShouldProcess=$true)]
 
-if ($PSVersionTable.psversion.Major -ge 3)
+try 
 {
-    Write-Verbose "Powershell 3+"
-    $env:chocolateyUseWindowsCompression = 'false'
-    iwr https://chocolatey.org/install.ps1 -UseBasicParsing | iex
+    if ($PSVersionTable.psversion.Major -ge 3)
+    {
+        Write-Verbose "Powershell 3+"
+        $env:chocolateyUseWindowsCompression = 'false'
+        iwr https://chocolatey.org/install.ps1 -UseBasicParsing | iex
+        exit $LASTEXITCODE
+    }
+    else 
+    {
+        Write-Verbose "Powershell 3 or lower"
+        iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))
+        exit $LASTEXITCODE
+    }
 }
-else 
+catch
 {
-    Write-Verbose "Powershell 3 or lower"
-    iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))
+    $ErrorMessage = $_.Exception.Message
+    $FailedItem = $_.Exception.ItemName
+    Write-Host "Error: $ErrorMessage"
+    exit -1
 }
