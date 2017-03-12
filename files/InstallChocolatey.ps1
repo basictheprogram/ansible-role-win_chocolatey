@@ -13,8 +13,6 @@
    Example-One
 #>
 
-[CmdletBinding(SupportsShouldProcess=$true)]
-
 try 
 {
     if ($PSVersionTable.psversion.Major -ge 3)

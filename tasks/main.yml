@@ -10,33 +10,33 @@
     name: 'W32Time'
     start_mode: 'auto'
     state: 'started'
-  tags: chocolatey
+  tags: win_chocolatey
 
 - name: force resync of time
   raw: 'W32tm /resync /force'
   register: w32tm
   failed_when: w32tm.rc != 0
   changed_when: False
-  tags: chocolatey
+  tags: win_chocolatey
 
 - name: install chocolatey
   script: 'InstallChocolatey.ps1'
   register: choco
   failed_when: choco.rc != 0
   changed_when: False
-  tags: chocolatey
+  tags: win_chocolatey
 
 - name: feature enable allowGlobalConfirmation
   raw: "choco feature enable -n=allowGlobalConfirmation"
   register: feature
   failed_when: feature.rc != 0
   changed_when: False
-  tags: chocolatey
+  tags: win_chocolatey
 
 - name: update installed chocolatey packages
   raw: "cup all"
   register: cup
   failed_when: cup.rc != 0
   changed_when: False
-  tags: chocolatey
+  tags: win_chocolatey
   
