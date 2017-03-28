@@ -19,11 +19,22 @@
   changed_when: False
   tags: win_chocolatey
 
+- name: check for chocolatey installation
+  win_stat: 
+    path: C:\ProgramData\chocolatey\bin\choco.exe
+  register: choco_installed
+  tags: win_chocolatey
+
+- debug:
+    msg: "choco_installed {{ choco_installed }}"
+  tags: win_chocolatey
+
 - name: install chocolatey
   script: 'InstallChocolatey.ps1'
   register: choco
   failed_when: choco.rc != 0
   changed_when: False
+  when: choco_installed.stat.exists == False
   tags: win_chocolatey
 
 - name: feature enable allowGlobalConfirmation
