@@ -5,11 +5,14 @@
 # common area (like ../lib/) and reuse it vs putting it into each
 # role. Maybe a meta/dependancy? 
 #
-- name: start time service
+- name: auto start services
   win_service:
-    name: 'W32Time'
+    name: "{{ item }}"
     start_mode: 'auto'
     state: 'started'
+  with_items:
+    - "W32Time"
+    - "winrm"
   tags: win_chocolatey
 
 - name: force resync of time
@@ -23,10 +26,6 @@
   win_stat: 
     path: C:\ProgramData\chocolatey\bin\choco.exe
   register: choco_installed
-  tags: win_chocolatey
-
-- debug:
-    msg: "choco_installed {{ choco_installed }}"
   tags: win_chocolatey
 
 - name: install chocolatey
@@ -47,7 +46,14 @@
 - name: update installed chocolatey packages
   raw: "cup all"
   register: cup
-  failed_when: cup.rc != 0
+#  failed_when: cup.rc != 0
+  ignore_errors: yes
   changed_when: False
   tags: win_chocolatey
-  
+
+- name: update installed chocolatey packages
+  win_chocolatey:
+    name: all
+    state: latest
+  ignore_errors: yes
+  tags: win_chocolatey
