@@ -43,13 +43,13 @@
   changed_when: False
   tags: win_chocolatey
 
-- name: update installed chocolatey packages
-  raw: "cup all"
-  register: cup
+#- name: update installed chocolatey packages
+#  raw: "cup all"
+#  register: cup
 #  failed_when: cup.rc != 0
-  ignore_errors: yes
-  changed_when: False
-  tags: win_chocolatey
+#  ignore_errors: yes
+#  changed_when: False
+#  tags: win_chocolatey
 
 - name: update installed chocolatey packages
   win_chocolatey:
