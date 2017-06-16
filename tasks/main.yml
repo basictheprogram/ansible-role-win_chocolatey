@@ -1,27 +1,6 @@
 ---
 # tasks file for roles/win_chocolatey
 
-# If time is skewed things break, probably should put this into 
-# common area (like ../lib/) and reuse it vs putting it into each
-# role. Maybe a meta/dependancy? 
-#
-- name: auto start services
-  win_service:
-    name: "{{ item }}"
-    start_mode: 'auto'
-    state: 'started'
-  with_items:
-    - "W32Time"
-    - "winrm"
-  tags: win_chocolatey
-
-- name: force resync of time
-  raw: 'W32tm /resync /force'
-  register: w32tm
-  failed_when: w32tm.rc != 0
-  changed_when: False
-  tags: win_chocolatey
-
 - name: check for chocolatey installation
   win_stat: 
     path: C:\ProgramData\chocolatey\bin\choco.exe
@@ -43,17 +22,17 @@
   changed_when: False
   tags: win_chocolatey
 
-#- name: update installed chocolatey packages
-#  raw: "cup all"
-#  register: cup
-#  failed_when: cup.rc != 0
-#  ignore_errors: yes
-#  changed_when: False
-#  tags: win_chocolatey
+- name: update installed chocolatey packages
+  raw: "cup all"
+  register: cup
+  failed_when: cup.rc != 0
+  ignore_errors: yes
+  changed_when: False
+  tags: win_chocolatey
 
 - name: update installed chocolatey packages
   win_chocolatey:
-    name: all
+    name: ALL
     state: latest
   ignore_errors: yes
-  tags: win_chocolatey
+  tags: win_chocolatey2
