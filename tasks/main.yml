@@ -22,17 +22,45 @@
   changed_when: False
   tags: win_chocolatey
 
-- name: update installed chocolatey packages
-  raw: "cup all"
-  register: cup
-  failed_when: cup.rc != 0
-  ignore_errors: yes
-  changed_when: False
-  tags: win_chocolatey
+#- name: update installed chocolatey packages
+#  raw: "cup all"
+#  register: cup
+#  failed_when: cup.rc != 0
+#  ignore_errors: yes
+#  changed_when: False
+#  tags: win_chocolatey
 
 - name: update installed chocolatey packages
   win_chocolatey:
-    name: ALL
+    name: all
     state: latest
-  ignore_errors: yes
-  tags: win_chocolatey2
+  tags: win_chocolatey
+
+#- name: upload SWActivation
+#  win_template:
+#    src: templates/HKEY_USERS-SWActivation.reg.j2
+#    dest: 'C:\Windows\Temp\HKEY_USERS-SWActivation.reg'
+#  tags: win_chocolatey2
+#
+#- name: activate DraftSight
+#  win_regmerge:
+#    path: 'C:\Windows\Temp\HKEY_USERS-SWActivation.reg'
+#  tags: win_chocolatey2
+#
+#- name: try and upgrade all the packages similar to chocolatey
+#  win_command: choco.exe upgrade -v --no-progress -y all --timeout 2700 --failonunfound
+#  tags: win_chocolatey2#
+#
+#- name: try and just update draftsight
+#  win_command: choco.exe upgrade -v --no-progress -y draftsight --timeout 2700 --failonunfound
+#  tags: win_chocolatey3
+
+- name: Remove old/deprecated packages (choco)
+  win_chocolatey:
+    name: "{{ item }}"
+    state: "absent"
+  when:
+    - chocolatey_remove_packages is defined
+  with_items:
+      - "{{ chocolatey_remove_packages }}"
+  tags: win_chocolatey
