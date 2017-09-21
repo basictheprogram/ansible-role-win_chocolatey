@@ -30,6 +30,16 @@
 #  changed_when: False
 #  tags: win_chocolatey
 
+- name: stop services
+  win_service:
+    name: "{{ item }}"
+    state: stopped
+  when:
+    - chocolatey_services is defined 
+  with_items:
+    - "{{ chocolatey_services }}"
+  tags: win_chocolatey
+
 - name: update installed chocolatey packages
   win_chocolatey:
     name: all
@@ -63,4 +73,14 @@
     - chocolatey_remove_packages is defined
   with_items:
       - "{{ chocolatey_remove_packages }}"
+  tags: win_chocolatey
+
+- name: start services
+  win_service:
+    name: "{{ item }}"
+    state: started
+  when:
+    - chocolatey_services is defined 
+  with_items:
+    - "{{ chocolatey_services }}"
   tags: win_chocolatey
