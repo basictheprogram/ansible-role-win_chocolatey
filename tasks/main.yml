@@ -65,7 +65,7 @@
 #  win_command: choco.exe upgrade -v --no-progress -y draftsight --timeout 2700 --failonunfound
 #  tags: win_chocolatey3
 
-- name: Remove old/deprecated packages (choco)
+- name: remove old/deprecated packages (choco)
   win_chocolatey:
     name: "{{ item }}"
     state: "absent"
@@ -73,7 +73,21 @@
     - chocolatey_remove_packages is defined
   with_items:
       - "{{ chocolatey_remove_packages }}"
-  tags: win_chocolatey
+  tags: 
+    - win_chocolatey
+    - win_chocolatey_remove
+
+- name: remove package from cache
+  win_file:
+    path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
+    state: absent
+  when:
+    - chocolatey_remove_packages is defined
+  with_items:
+    - "{{ chocolatey_remove_packages }}"
+  tags: 
+    - win_chocolatey
+    - win_chocolatey_remove
 
 - name: start services
   win_service:
