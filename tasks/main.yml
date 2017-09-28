@@ -30,14 +30,26 @@
 #  changed_when: False
 #  tags: win_chocolatey
 
-- name: stop services
+- name: check if a service is installed
   win_service:
     name: "{{ item }}"
-    state: stopped
+  register: service_info
   when:
     - chocolatey_services is defined 
   with_items:
     - "{{ chocolatey_services }}"
+  tags: win_chocolatey
+
+- name: stop services
+  win_service:
+    name: "{{ item.0 }}"
+    state: stopped
+  when:
+    - chocolatey_services is defined 
+    - item.1.exists == true
+  with_together:
+    - "{{ chocolatey_services }}"
+    - "{{ service_info.results }}"
   tags: win_chocolatey
 
 - name: update installed chocolatey packages
@@ -91,10 +103,12 @@
 
 - name: start services
   win_service:
-    name: "{{ item }}"
+    name: "{{ item.0 }}"
     state: started
   when:
     - chocolatey_services is defined 
-  with_items:
+    - item.1.exists == true
+  with_together:
     - "{{ chocolatey_services }}"
+    - "{{ service_info.results }}"
   tags: win_chocolatey
