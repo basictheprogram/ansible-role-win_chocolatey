@@ -22,14 +22,6 @@
   changed_when: False
   tags: win_chocolatey
 
-#- name: update installed chocolatey packages
-#  raw: "cup all"
-#  register: cup
-#  failed_when: cup.rc != 0
-#  ignore_errors: yes
-#  changed_when: False
-#  tags: win_chocolatey
-
 - name: check if a service is installed
   win_service:
     name: "{{ item }}"
@@ -51,6 +43,30 @@
     - "{{ chocolatey_services }}"
     - "{{ service_info.results }}"
   tags: win_chocolatey
+
+- name: remove old/deprecated packages (choco)
+  win_chocolatey:
+    name: "{{ item }}"
+    state: "absent"
+  when:
+    - chocolatey_remove_packages is defined
+  with_items:
+      - "{{ chocolatey_remove_packages }}"
+  tags: 
+    - win_chocolatey
+    - win_chocolatey_remove
+
+- name: remove package from cache
+  win_file:
+    path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
+    state: absent
+  when:
+    - chocolatey_remove_packages is defined
+  with_items:
+    - "{{ chocolatey_remove_packages }}"
+  tags: 
+    - win_chocolatey
+    - win_chocolatey_remove
 
 #- name: upload SWActivation
 #  win_template:
@@ -81,35 +97,21 @@
       - "{{ chocolatey_packages }}"
   tags: win_chocolatey
 
+- name: Install host specific programs (choco)
+  win_chocolatey:
+    name: "{{ item }}"
+    state: "present"
+  when:
+    - host_chocolatey_packages is defined
+  with_items:
+      - "{{ host_chocolatey_packages }}"
+  tags: win_chocolatey
+
 - name: update installed chocolatey packages
   win_chocolatey:
     name: all
     state: latest
   tags: win_chocolatey
-
-- name: remove old/deprecated packages (choco)
-  win_chocolatey:
-    name: "{{ item }}"
-    state: "absent"
-  when:
-    - chocolatey_remove_packages is defined
-  with_items:
-      - "{{ chocolatey_remove_packages }}"
-  tags: 
-    - win_chocolatey
-    - win_chocolatey_remove
-
-- name: remove package from cache
-  win_file:
-    path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
-    state: absent
-  when:
-    - chocolatey_remove_packages is defined
-  with_items:
-    - "{{ chocolatey_remove_packages }}"
-  tags: 
-    - win_chocolatey
-    - win_chocolatey_remove
 
 - name: start services
   win_service:
