@@ -97,19 +97,6 @@
       - "{{ chocolatey_packages }}"
   tags: win_chocolatey
 
-# https://github.com/ansible/ansible/issues/34214
-# Not needed now?
-# https://groups.google.com/d/msg/ansible-project/PQ9cfJUrRMY/2jBwNSMNCQAJ
-#
-- name: Allow blank password
-  win_regedit:
-    path: HKLM:\SYSTEM\CurrentControlSet\Control\Lsa
-    name: LimitBlankPasswordUse
-    data: 0
-    type: dword
-    state: present
-  tags: win_chocolatey2
-
 # https://github.com/ansible/ansible/issues/39384
 #
 - name: Install msu (choco)
@@ -123,15 +110,6 @@
   become: yes
   become_method: runas
   become_user: SYSTEM
-  tags: win_chocolatey2
-
-- name: Disallow blank password
-  win_regedit:
-    path: HKLM:\SYSTEM\CurrentControlSet\Control\Lsa
-    name: LimitBlankPasswordUse
-    data: 1
-    type: dword
-    state: present
   tags: win_chocolatey2
 
 - name: Install host specific programs (choco)
