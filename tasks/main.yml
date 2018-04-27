@@ -122,6 +122,16 @@
       - "{{ host_chocolatey_packages }}"
   tags: win_chocolatey
 
+- name: Install host specific msu (choco)
+  win_chocolatey:
+    name: "{{ item }}"
+    state: "present"
+  when:
+    - host_chocolatey_msu is defined
+  with_items:
+      - "{{ host_chocolatey_msu }}"
+  tags: win_chocolatey2
+
 - name: update installed chocolatey packages
   win_chocolatey:
     name: all
