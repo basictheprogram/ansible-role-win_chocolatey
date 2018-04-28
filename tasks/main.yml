@@ -110,7 +110,7 @@
   become: yes
   become_method: runas
   become_user: SYSTEM
-  tags: win_chocolatey2
+  tags: win_chocolatey
 
 - name: Install host specific programs (choco)
   win_chocolatey:
@@ -130,7 +130,7 @@
     - host_chocolatey_msu is defined
   with_items:
       - "{{ host_chocolatey_msu }}"
-  tags: win_chocolatey2
+  tags: win_chocolatey
 
 - name: update installed chocolatey packages
   win_chocolatey:
