@@ -1,6 +1,23 @@
 ---
 # tasks file for roles/win_chocolatey
 
+- name: disable during testing
+  raw: 'choco source disable -n="{{ item.name }}"'
+  changed_when: False
+  when:
+    - chocolatey_private_repositories is defined
+  with_items: 
+    - "{{ chocolatey_private_repositories }}"
+  tags: win_chocolatey2
+
+- name: win_shell test 2
+  win_shell: cmd.exe /c whoami ; whoami /groups ; whoami /priv
+  vars:
+    ansible_become: yes
+    ansible_become_method: runas
+    ansible_become_user: SYSTEM
+  tags: win_chocolatey2
+
 - name: check for chocolatey installation
   win_stat: 
     path: C:\ProgramData\chocolatey\bin\choco.exe
@@ -20,6 +37,17 @@
   register: feature
   failed_when: feature.rc != 0
   changed_when: False
+  tags: win_chocolatey
+
+- name: enable private package repositories
+  raw: 'choco source add -n="{{ item.name }}" -s="{{ item.url }}"'
+  register: private
+  failed_when: private.rc != 0
+  changed_when: False
+  when:
+    - chocolatey_private_repositories is defined
+  with_items: 
+    - "{{ chocolatey_private_repositories }}"
   tags: win_chocolatey
 
 - name: check if a service is installed
@@ -52,10 +80,17 @@
     - chocolatey_remove_packages is defined
   with_items:
       - "{{ chocolatey_remove_packages }}"
+  register: chocolatey_removed_packages
   tags: 
     - win_chocolatey
     - win_chocolatey_remove
 
+- debug:
+    msg: "chocolatey_removed_packages {{ chocolatey_removed_packages }}"
+  tags:
+      - win_chocolatey
+      - win_chocolatey_remove
+      
 - name: remove package from cache
   win_file:
     path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
@@ -106,11 +141,12 @@
   when:
     - chocolatey_msu is defined
   with_items:
-      - "{{ chocolatey_msu}}"
-  become: yes
-  become_method: runas
-  become_user: SYSTEM
-  tags: win_chocolatey
+      - "{{ chocolatey_msu }}"
+  vars:
+    ansible_become: yes
+    ansible_become_method: runas
+    ansible_become_user: SYSTEM
+  tags: win_chocolatey3
 
 - name: Install host specific programs (choco)
   win_chocolatey:
@@ -130,7 +166,11 @@
     - host_chocolatey_msu is defined
   with_items:
       - "{{ host_chocolatey_msu }}"
-  tags: win_chocolatey
+  vars:
+    ansible_become: yes
+    ansible_become_method: runas
+    ansible_become_user: SYSTEM
+  tags: win_chocolatey3
 
 - name: update installed chocolatey packages
   win_chocolatey:
