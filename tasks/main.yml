@@ -39,13 +39,38 @@
   changed_when: False
   tags: win_chocolatey
 
-- name: enable private package repositories
-  raw: 'choco source add -n="{{ item.name }}" -s="{{ item.url }}"'
+- name: add private package repositories
+  raw: 'choco source add -n="{{ item.name }}" -s="{{ item.url }}" --priority="{{ item.priority | default(0) }}"'
   register: private
   failed_when: private.rc != 0
   changed_when: False
   when:
     - chocolatey_private_repositories is defined
+    - item.enabled == true
+  with_items: 
+    - "{{ chocolatey_private_repositories }}"
+  tags: win_chocolatey
+
+- name: enable private package repositories
+  raw: 'choco source enable -n="{{ item.name }}"'
+  register: source_enable
+  failed_when: source_enable.rc != 0
+  changed_when: False
+  when:
+    - chocolatey_private_repositories is defined
+    - item.enabled == true
+  with_items: 
+    - "{{ chocolatey_private_repositories }}"
+  tags: win_chocolatey
+
+- name: disable private package repositories
+  raw: 'choco source disable -n="{{ item.name }}"'
+  register: source_disable
+  failed_when: source_disable.rc != 0
+  changed_when: False
+  when:
+    - chocolatey_private_repositories is defined
+    - item.enabled == false
   with_items: 
     - "{{ chocolatey_private_repositories }}"
   tags: win_chocolatey
@@ -90,7 +115,7 @@
   tags:
       - win_chocolatey
       - win_chocolatey_remove
-      
+
 - name: remove package from cache
   win_file:
     path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
@@ -146,7 +171,7 @@
     ansible_become: yes
     ansible_become_method: runas
     ansible_become_user: SYSTEM
-  tags: win_chocolatey3
+  tags: win_chocolatey2
 
 - name: Install host specific programs (choco)
   win_chocolatey:
