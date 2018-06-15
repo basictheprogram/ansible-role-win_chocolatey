@@ -1,2 +1,6 @@
 ---
 # vars file for roles/win_chocolatey
+
+# Initialize variable
+#
+chocolatey_packages: []

@@ -1,6 +1,17 @@
 ---
 # tasks file for roles/win_chocolatey
 
+- name: set chocolate packages 
+  set_fact: 
+    chocolatey_packages: "{{ chocolatey_packages|union(lookup('vars', item)) }}"
+  with_items: 
+    - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
+  tags: win_chocolatey
+
+- debug:
+    msg: "{{ chocolatey_packages }}"
+  tags: win_chocolatey
+
 - name: disable during testing
   raw: 'choco source disable -n="{{ item.name }}"'
   changed_when: False
@@ -181,7 +192,7 @@
     - host_chocolatey_packages is defined
   with_items:
       - "{{ host_chocolatey_packages }}"
-  tags: win_chocolatey
+  tags: win_chocolatey2
 
 - name: Install host specific msu (choco)
   win_chocolatey:
@@ -195,7 +206,7 @@
     ansible_become: yes
     ansible_become_method: runas
     ansible_become_user: SYSTEM
-  tags: win_chocolatey3
+  tags: win_chocolatey2
 
 - name: update installed chocolatey packages
   win_chocolatey:
