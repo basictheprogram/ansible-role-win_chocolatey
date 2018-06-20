@@ -4,3 +4,4 @@
 # Initialize variable
 #
 chocolatey_packages: []
+chocolatey_msu: []
