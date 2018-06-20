@@ -1,6 +1,20 @@
 ---
 # tasks file for roles/win_chocolatey
 
+- name: set chocolate packages 
+  set_fact: 
+    chocolatey_packages: "{{ chocolatey_packages|union(lookup('vars', item)) }}"
+  with_items: 
+    - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
+  tags: win_chocolatey
+
+- name: set chocolate msu 
+  set_fact: 
+    chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
+  with_items: 
+    - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
+  tags: win_chocolatey
+
 - name: disable during testing
   raw: 'choco source disable -n="{{ item.name }}"'
   changed_when: False
@@ -8,14 +22,6 @@
     - chocolatey_private_repositories is defined
   with_items: 
     - "{{ chocolatey_private_repositories }}"
-  tags: win_chocolatey2
-
-- name: win_shell test 2
-  win_shell: cmd.exe /c whoami ; whoami /groups ; whoami /priv
-  vars:
-    ansible_become: yes
-    ansible_become_method: runas
-    ansible_become_user: SYSTEM
   tags: win_chocolatey2
 
 - name: check for chocolatey installation
@@ -128,25 +134,6 @@
     - win_chocolatey
     - win_chocolatey_remove
 
-#- name: upload SWActivation
-#  win_template:
-#    src: templates/HKEY_USERS-SWActivation.reg.j2
-#    dest: 'C:\Windows\Temp\HKEY_USERS-SWActivation.reg'
-#  tags: win_chocolatey2
-#
-#- name: activate DraftSight
-#  win_regmerge:
-#    path: 'C:\Windows\Temp\HKEY_USERS-SWActivation.reg'
-#  tags: win_chocolatey2
-#
-#- name: try and upgrade all the packages similar to chocolatey
-#  win_command: choco.exe upgrade -v --no-progress -y all --timeout 2700 --failonunfound
-#  tags: win_chocolatey2#
-#
-#- name: try and just update draftsight
-#  win_command: choco.exe upgrade -v --no-progress -y draftsight --timeout 2700 --failonunfound
-#  tags: win_chocolatey3
-
 - name: Install programs (choco)
   win_chocolatey:
     name: "{{ item }}"
@@ -171,31 +158,7 @@
     ansible_become: yes
     ansible_become_method: runas
     ansible_become_user: SYSTEM
-  tags: win_chocolatey2
-
-- name: Install host specific programs (choco)
-  win_chocolatey:
-    name: "{{ item }}"
-    state: "present"
-  when:
-    - host_chocolatey_packages is defined
-  with_items:
-      - "{{ host_chocolatey_packages }}"
   tags: win_chocolatey
-
-- name: Install host specific msu (choco)
-  win_chocolatey:
-    name: "{{ item }}"
-    state: "present"
-  when:
-    - host_chocolatey_msu is defined
-  with_items:
-      - "{{ host_chocolatey_msu }}"
-  vars:
-    ansible_become: yes
-    ansible_become_method: runas
-    ansible_become_user: SYSTEM
-  tags: win_chocolatey3
 
 - name: update installed chocolatey packages
   win_chocolatey:
