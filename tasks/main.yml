@@ -8,19 +8,11 @@
     - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
   tags: win_chocolatey
 
-- debug:
-    msg: "{{ chocolatey_packages }}"
-  tags: win_chocolatey
-
 - name: set chocolate msu 
   set_fact: 
     chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
   with_items: 
     - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
-  tags: win_chocolatey
-
-- debug:
-    msg: "{{ chocolatey_msu }}"
   tags: win_chocolatey
 
 - name: disable during testing
