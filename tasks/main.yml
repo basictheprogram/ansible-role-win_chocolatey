@@ -3,26 +3,15 @@
 
 - name: set chocolate packages 
   set_fact: 
-    chocolatey_packages: "{{ chocolatey_packages|union(lookup('vars', item)) }}"
-  with_items: 
-    - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
+    chocolatey_packages: "{{ chocolatey_packages|union(query('vars', item)) }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: set chocolate msu 
   set_fact: 
     chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
-  with_items: 
-    - "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|flatten(levels=1) }}"
   tags: win_chocolatey
-
-- name: disable during testing
-  raw: 'choco source disable -n="{{ item.name }}"'
-  changed_when: False
-  when:
-    - chocolatey_private_repositories is defined
-  with_items: 
-    - "{{ chocolatey_private_repositories }}"
-  tags: win_chocolatey2
 
 - name: check for chocolatey installation
   win_stat: 
@@ -45,6 +34,11 @@
   changed_when: False
   tags: win_chocolatey
 
+- debug:
+    msg: "{{ item }}"
+  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  tags: win_chocolatey
+
 - name: add private package repositories
   raw: 'choco source add -n="{{ item.name }}" -s="{{ item.url }}" --priority="{{ item.priority | default(0) }}"'
   register: private
@@ -53,8 +47,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == true
-  with_items: 
-    - "{{ chocolatey_private_repositories }}"
+  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: enable private package repositories
@@ -65,8 +58,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == true
-  with_items: 
-    - "{{ chocolatey_private_repositories }}"
+  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: disable private package repositories
@@ -77,8 +69,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == false
-  with_items: 
-    - "{{ chocolatey_private_repositories }}"
+  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: check if a service is installed
@@ -87,8 +78,7 @@
   register: service_info
   when:
     - chocolatey_services is defined 
-  with_items:
-    - "{{ chocolatey_services }}"
+  loop: "{{ chocolatey_services|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: stop services
@@ -98,9 +88,7 @@
   when:
     - chocolatey_services is defined 
     - item.1.exists == true
-  with_together:
-    - "{{ chocolatey_services }}"
-    - "{{ service_info.results }}"
+  loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
   tags: win_chocolatey
 
 - name: remove old/deprecated packages (choco)
@@ -109,8 +97,7 @@
     state: "absent"
   when:
     - chocolatey_remove_packages is defined
-  with_items:
-      - "{{ chocolatey_remove_packages }}"
+  loop:  "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   register: chocolatey_removed_packages
   tags: 
     - win_chocolatey
@@ -128,20 +115,23 @@
     state: absent
   when:
     - chocolatey_remove_packages is defined
-  with_items:
-    - "{{ chocolatey_remove_packages }}"
+  loop: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   tags: 
     - win_chocolatey
     - win_chocolatey_remove
 
+- debug:
+    msg: "{{ item }}"
+  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  tags: win_chocolatey
+  
 - name: Install programs (choco)
   win_chocolatey:
     name: "{{ item }}"
     state: "present"
   when:
     - chocolatey_packages is defined
-  with_items:
-      - "{{ chocolatey_packages }}"
+  loop:  "{{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
@@ -152,8 +142,7 @@
     state: "present"
   when:
     - chocolatey_msu is defined
-  with_items:
-      - "{{ chocolatey_msu }}"
+  loop: "{{ chocolatey_msu|flatten(levels=1) }}"
   vars:
     ansible_become: yes
     ansible_become_method: runas
@@ -173,7 +162,6 @@
   when:
     - chocolatey_services is defined 
     - item.1.exists == true
-  with_together:
-    - "{{ chocolatey_services }}"
-    - "{{ service_info.results }}"
+  loop:
+    - "{{ chocolatey_services|zip(service_info.results)|list }}"
   tags: win_chocolatey

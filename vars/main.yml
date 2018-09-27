@@ -5,3 +5,8 @@
 #
 chocolatey_packages: []
 chocolatey_msu: []
+list2:
+  - bob
+  - tanner
+  - is
+  - cool
