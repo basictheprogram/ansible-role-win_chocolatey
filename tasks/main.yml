@@ -4,13 +4,13 @@
 - name: set chocolate packages 
   set_fact: 
     chocolatey_packages: "{{ chocolatey_packages|union(query('vars', item)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|flatten(levels=1) }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
   tags: win_chocolatey
 
 - name: set chocolate msu 
   set_fact: 
     chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|flatten(levels=1) }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
   tags: win_chocolatey
 
 - name: check for chocolatey installation
@@ -36,7 +36,7 @@
 
 - debug:
     msg: "{{ item }}"
-  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  loop: "{{ chocolatey_private_repositories|list }}"
   tags: win_chocolatey
 
 - name: add private package repositories
@@ -47,7 +47,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == true
-  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  loop: "{{ chocolatey_private_repositories|list }}"
   tags: win_chocolatey
 
 - name: enable private package repositories
@@ -58,7 +58,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == true
-  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  loop: "{{ chocolatey_private_repositories|list }}"
   tags: win_chocolatey
 
 - name: disable private package repositories
@@ -69,7 +69,7 @@
   when:
     - chocolatey_private_repositories is defined
     - item.enabled == false
-  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  loop: "{{ chocolatey_private_repositories|list }}"
   tags: win_chocolatey
 
 - name: check if a service is installed
@@ -78,7 +78,7 @@
   register: service_info
   when:
     - chocolatey_services is defined 
-  loop: "{{ chocolatey_services|flatten(levels=1) }}"
+  loop: "{{ chocolatey_services|list }}"
   tags: win_chocolatey
 
 - name: stop services
@@ -97,7 +97,7 @@
     state: "absent"
   when:
     - chocolatey_remove_packages is defined
-  loop:  "{{ chocolatey_remove_packages|flatten(levels=1) }}"
+  loop:  "{{ chocolatey_remove_packages|list }}"
   register: chocolatey_removed_packages
   tags: 
     - win_chocolatey
@@ -115,14 +115,14 @@
     state: absent
   when:
     - chocolatey_remove_packages is defined
-  loop: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
+  loop: "{{ chocolatey_remove_packages|list }}"
   tags: 
     - win_chocolatey
     - win_chocolatey_remove
 
 - debug:
     msg: "{{ item }}"
-  loop: "{{ chocolatey_private_repositories|flatten(levels=1) }}"
+  loop: "{{ chocolatey_private_repositories|list }}"
   tags: win_chocolatey
   
 - name: Install programs (choco)
@@ -131,7 +131,7 @@
     state: "present"
   when:
     - chocolatey_packages is defined
-  loop:  "{{ chocolatey_packages|flatten(levels=1) }}"
+  loop:  "{{ chocolatey_packages|list }}"
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
@@ -142,7 +142,7 @@
     state: "present"
   when:
     - chocolatey_msu is defined
-  loop: "{{ chocolatey_msu|flatten(levels=1) }}"
+  loop: "{{ chocolatey_msu|list }}"
   vars:
     ansible_become: yes
     ansible_become_method: runas
