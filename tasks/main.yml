@@ -37,7 +37,7 @@
 # 2019-05-01 Need 0.10.14 or higher for this feature to work and it's still in beta
 #
 - name: feature disable usePackageRepositoryOptimizations
-  raw: "choco feature disable -n usePackageRepositoryOptimizations"
+  raw: "choco feature disable -n=usePackageRepositoryOptimizations"
   register: feature
   failed_when: feature.rc != 0
   changed_when: False
