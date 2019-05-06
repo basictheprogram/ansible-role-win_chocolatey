@@ -27,6 +27,13 @@
   when: choco_installed.stat.exists == False
   tags: win_chocolatey
 
+- name: upgrade chocolatey
+  win_chocolatey:
+    name: chocolatey
+    state: "latest"
+    allow_prerelease: "yes"
+  tags: win_chocolatey
+   
 - name: feature enable allowGlobalConfirmation
   raw: "choco feature enable -n=allowGlobalConfirmation"
   register: feature
