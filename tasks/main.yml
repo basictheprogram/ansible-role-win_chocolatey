@@ -48,7 +48,7 @@
   register: feature
   failed_when: feature.rc != 0
   changed_when: False
-  ignore-errors: True
+  ignore_errors: True
   tags: win_chocolatey
 
 - name: add private package repositories
