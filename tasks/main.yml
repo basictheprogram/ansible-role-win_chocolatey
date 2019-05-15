@@ -1,16 +1,22 @@
 ---
 # tasks file for roles/win_chocolatey
 
-- name: set chocolate packages 
+- name: set chocolatey packages 
   set_fact: 
     chocolatey_packages: "{{ chocolatey_packages|union(query('vars', item)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
   tags: win_chocolatey
 
-- name: set chocolate msu 
+- name: set chocolatey msu 
   set_fact: 
     chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
+  tags: win_chocolatey
+
+- name: set chocolatey packages to pin
+  set_fact: 
+    chocolatey_packages_pinned: "{{ chocolatey_packages_pinned|union(query('vars', item)) }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages_pinned$')|list }}"
   tags: win_chocolatey
 
 - name: check for chocolatey installation
@@ -33,6 +39,28 @@
     state: "latest"
     allow_prerelease: "yes"
   tags: win_chocolatey
+  
+- name: pin packages
+    win_chocolatey:
+	    name: '{{ item.name }}'
+      version: '{{ item.version }}'
+	    state: present	
+	    pinned: yes
+    when:
+      - chocolatey_packages_pinned is defined
+    loop:  "{{ chocolatey_packages_pinned|list }}"
+  tags: win_chocolatey
+
+#- name: unpin packages
+#    win_chocolatey:
+#	    name: '{{ item.name }}'
+#	    state: present	
+#	    pinned: no
+#    when:
+#      - chocolatey_packages_remove_pin is defined
+#    loop:  "{{ chocolatey_packages_remove_pin|list }}"
+#  tags: win_chocolatey
+
    
 - name: feature enable allowGlobalConfirmation
   raw: "choco feature enable -n=allowGlobalConfirmation"
