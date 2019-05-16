@@ -5,8 +5,4 @@
 #
 chocolatey_packages: []
 chocolatey_msu: []
-list2:
-  - bob
-  - tanner
-  - is
-  - cool
+chocolatey_packages_pinned: []
