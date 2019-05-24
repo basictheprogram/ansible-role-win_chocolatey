@@ -25,6 +25,10 @@
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_remove_packages$')|list }}"
   tags: win_chocolatey
 
+- debug:
+    msg: "{{ chocolatey_remove_packages }}"
+  tags: win_chocolatey
+  
 - name: check for chocolatey installation
   win_stat: 
     path: C:\ProgramData\chocolatey\bin\choco.exe
@@ -144,7 +148,7 @@
     state: "absent"
   when:
     - chocolatey_remove_packages is defined
-  loop:  "{{ chocolatey_remove_packages|list }}"
+  loop:  "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   register: chocolatey_removed_packages
   tags: 
     - win_chocolatey
@@ -156,7 +160,7 @@
     state: absent
   when:
     - chocolatey_remove_packages is defined
-  loop: "{{ chocolatey_remove_packages|list }}"
+  loop: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   tags: 
     - win_chocolatey
     - win_chocolatey_remove
