@@ -171,7 +171,7 @@
     state: "present"
   when:
     - chocolatey_packages is defined
-  loop:  "{{ chocolatey_packages|list }}"
+  loop:  "{{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
