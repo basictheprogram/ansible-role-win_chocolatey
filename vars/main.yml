@@ -6,3 +6,4 @@
 chocolatey_packages: []
 chocolatey_msu: []
 chocolatey_remove_packages: []
+chocolatey_packages_pinned: []
