@@ -19,6 +19,12 @@
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages_pinned$')|list }}"
   tags: win_chocolatey
 
+- name: set chocolatey packages to remove
+  set_fact: 
+    chocolatey_remove_packages: "{{ chocolatey_remove_packages|union(query('vars', item)) }}"
+  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_remove_packages$')|list }}"
+  tags: win_chocolatey
+
 - name: check for chocolatey installation
   win_stat: 
     path: C:\ProgramData\chocolatey\bin\choco.exe
@@ -39,16 +45,16 @@
     state: "latest"
     allow_prerelease: "yes"
   tags: win_chocolatey
-  
+
 - name: pin packages
-    win_chocolatey:
-	    name: '{{ item.name }}'
-      version: '{{ item.version }}'
-	    state: present	
-	    pinned: yes
-    when:
-      - chocolatey_packages_pinned is defined
-    loop:  "{{ chocolatey_packages_pinned|list }}"
+  win_chocolatey:
+    name: '{{ item.name }}'
+    version: '{{ item.version }}'
+    state: present	
+    pinned: yes
+  when:
+    - chocolatey_packages_pinned is defined
+  loop:  "{{ chocolatey_packages_pinned|list }}"
   tags: win_chocolatey
 
 #- name: unpin packages
