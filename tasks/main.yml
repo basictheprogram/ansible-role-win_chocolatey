@@ -34,7 +34,7 @@
     name: chocolately
     state: present
   environment:
-    chocolatelyVersion: "{{ chocolatey_version | default('0.10.13') }}"
+    chocolatelyVersion: "{{ chocolatey_version | default('0.10.15') }}"
 
 - name: pin packages
   win_chocolatey:
