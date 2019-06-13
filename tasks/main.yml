@@ -25,16 +25,11 @@
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_remove_packages$')|list }}"
   tags: win_chocolatey
 
-- debug:
-    msg: "{{ chocolatey_remove_packages }}"
-  tags: win_chocolatey
-
 - name: install chocolatey
-  win_chocolately:
-    name: chocolately
-    state: present
-  environment:
-    chocolatelyVersion: "{{ chocolatey_version | default('0.10.15') }}"
+  win_chocolatey:
+    name: chocolatey
+    state: latest
+  tags: win_chocolatey
 
 - name: pin packages
   win_chocolatey:
@@ -128,13 +123,16 @@
   loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
   tags: win_chocolatey
 
+- debug:
+    msg: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
+  tags: win_chocolatey
+  
 - name: remove old/deprecated packages (choco)
   win_chocolatey:
-    name: "{{ item }}"
+    name: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
     state: "absent"
   when:
     - chocolatey_remove_packages is defined
-  loop:  "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   register: chocolatey_removed_packages
   tags: 
     - win_chocolatey
@@ -150,14 +148,17 @@
   tags: 
     - win_chocolatey
     - win_chocolatey_remove
-  
-- name: Install programs (choco)
+
+- debug:
+    msg: "{{ chocolatey_packages|flatten(levels=1)  }}"
+  tags: win_chocolatey
+    
+- name: install programs (choco)
   win_chocolatey:
-    name: "{{ item }}"
+    name: "{{ chocolatey_packages|flatten(levels=1)  }}"
     state: "present"
   when:
     - chocolatey_packages is defined
-  loop:  "{{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
