@@ -1,2 +1,20 @@
 ---
 # handlers file for roles/win_chocolatey
+
+# Command line parameter --extra-vars "win_upgrade_pinned_packages=True" so
+# we unpin the packages in tasks/main.yml so we can upgrade them and repin 
+# them in the handler
+#
+- name: repin packages
+  win_chocolatey:
+    name: "{{ item.name }}"
+    version: "{{ item.version }}"
+    state: present
+    pinned: yes
+  when:
+    - chocolatey_packages_pinned is defined
+    - win_upgrade_pinned_packages is defined
+    - win_upgrade_pinned_packages == True
+  ignore_errors: yes
+  loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
+  tags: win_chocolatey

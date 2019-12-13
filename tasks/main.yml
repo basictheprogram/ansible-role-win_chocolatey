@@ -31,6 +31,9 @@
     state: latest
   tags: win_chocolatey
 
+# By default we pin and enforce the pin on the list of packages in
+# chocolatey_packages_pinned
+#
 - name: pin packages
   win_chocolatey:
     name: "{{ item.name }}"
@@ -43,17 +46,21 @@
   loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
   tags: win_chocolatey
 
-#- name: unpin packages
-#    win_chocolatey:
-#	    name: '{{ item.name }}'
-#	    state: present	
-#	    pinned: no
-#    when:
-#      - chocolatey_packages_remove_pin is defined
-#    loop:  "{{ chocolatey_packages_remove_pin|list }}"
-#  tags: win_chocolatey
+# Command line parameter --extra-vars "win_upgrade_pinned_packages=True"
+# unpin the packages so we can upgrade them
+#
+- name: unpin packages
+  win_chocolatey:
+    name: '{{ item.name }}'
+    state: present	
+    pinned: no
+  when:
+    - chocolatey_packages_remove_pin is defined
+    - win_upgrade_pinned_packages is defined
+    - win_upgrade_pinned_packages == True
+  loop:  "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
+  tags: win_chocolatey
 
-   
 - name: feature enable allowGlobalConfirmation
   raw: "choco feature enable -n=allowGlobalConfirmation"
   register: feature
@@ -159,8 +166,13 @@
     state: "present"
   when:
     - chocolatey_packages is defined
+  register: install
   tags: win_chocolatey
 
+- debug:
+    msg: "install results: {{ install }}"
+  tags: win_chocolatey
+  
 # https://github.com/ansible/ansible/issues/39384
 #
 - name: Install msu (choco)
