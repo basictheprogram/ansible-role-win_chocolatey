@@ -52,7 +52,7 @@
 - name: unpin packages
   win_chocolatey:
     name: '{{ item.name }}'
-    state: present	
+    state: present
     pinned: no
   when:
     - chocolatey_packages_remove_pin is defined
