@@ -172,7 +172,14 @@
 - debug:
     msg: "install results: {{ install }}"
   tags: win_chocolatey
-  
+
+- name: javaruntime installation
+  command: echo "notification"
+  notify:
+    - "java updated"
+  when: 'javaruntime' in chocolatey_packages
+  tags: win_chocolatey
+
 # https://github.com/ansible/ansible/issues/39384
 #
 - name: Install msu (choco)
