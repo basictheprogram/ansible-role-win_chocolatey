@@ -170,14 +170,14 @@
   tags: win_chocolatey
 
 - debug:
-    msg: "install results: {{ install }}"
+    msg: "install results: {{ install }} and {{ chocolatey_packages }}"
   tags: win_chocolatey
 
-- name: javaruntime installation
-  command: echo "notification"
+- name: nofify install handlers
+  win_command: whoami
   notify:
-    - "java updated"
-  when: 'javaruntime' in chocolatey_packages
+    - "chocolatey notify"
+  when: install.changed == True
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
@@ -199,6 +199,18 @@
   win_chocolatey:
     name: all
     state: latest
+  register: all
+  tags: win_chocolatey
+
+- debug:
+    msg: "update all: {{ all }}"
+  tags: win_chocolatey
+
+- name: nofify update handlers
+  win_command: whoami
+  notify:
+    - "chocolatey notify"
+  when: all.changed == True
   tags: win_chocolatey
 
 - name: start services
