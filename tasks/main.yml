@@ -157,7 +157,7 @@
     - win_chocolatey_remove
 
 - debug:
-    msg: "{{ chocolatey_packages|flatten(levels=1)  }}"
+    msg: "Before install programs: {{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
     
 - name: install programs (choco)
@@ -170,7 +170,7 @@
   tags: win_chocolatey
 
 - debug:
-    msg: "install results: {{ install }} and {{ chocolatey_packages }}"
+    msg: "After install programs: {{ install }} and {{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: nofify install handlers
