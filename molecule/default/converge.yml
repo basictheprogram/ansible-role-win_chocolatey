@@ -1,0 +1,18 @@
+---
+  - name: Molecule Converge
+    hosts: windows
+    gather_facts: false
+
+    vars:
+      ansible_user: vagrant
+      ansible_password: vagrant
+      ansible_port: 5986
+      ansible_connection: psrp
+      ansible_psrp_auth: ntlm
+
+    environment:
+
+    pre_tasks:
+
+    roles:
+      - role: real_time_com.win_chocolatey
