@@ -1,225 +1,256 @@
 ---
 # tasks file for roles/win_chocolatey
 
-- name: set chocolatey packages 
-  set_fact: 
-    chocolatey_packages: "{{ chocolatey_packages|union(query('vars', item)) }}"
+- name: set chocolatey packages
+  ansible.builtin.set_fact:
+    chocolatey_packages: "{{ chocolatey_packages|union(query('vars', win_chocolatey_set_fact)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
+  loop_control:
+    loop_var: win_chocolatey_set_fact
   tags: win_chocolatey
 
-- name: set chocolatey msu 
-  set_fact: 
-    chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', item)) }}"
+- name: set chocolatey msu
+  ansible.builtin.set_fact:
+    chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', win_chocolatey_item)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: set chocolatey packages to pin
-  set_fact: 
-    chocolatey_packages_pinned: "{{ chocolatey_packages_pinned|union(query('vars', item)) }}"
+  ansible.builtin.set_fact:
+    chocolatey_packages_pinned: "{{ chocolatey_packages_pinned|union(query('vars', win_chocolatey_item)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages_pinned$')|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: set chocolatey packages to remove
-  set_fact: 
-    chocolatey_remove_packages: "{{ chocolatey_remove_packages|union(query('vars', item)) }}"
+  ansible.builtin.set_fact:
+    chocolatey_remove_packages: "{{ chocolatey_remove_packages|union(query('vars', win_chocolatey_item)) }}"
   loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_remove_packages$')|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: install chocolatey
-  win_chocolatey:
+  chocolatey.chocolatey.win_chocolatey:
     name: chocolatey
-    state: latest
+    state: present
   tags: win_chocolatey
+
+- name: debug
+  ansible.builtin.debug:
+    msg: "Pinned {{ chocolatey_packages_pinned|flatten(levels=1) }}"
+  when:
+    - chocolatey_packages_pinned is defined
+  tags:
+    - win_chocolatey
+    - pinned
 
 # By default we pin and enforce the pin on the list of packages in
 # chocolatey_packages_pinned
 #
 - name: pin packages
-  win_chocolatey:
-    name: "{{ item.name }}"
-    version: "{{ item.version }}"
+  chocolatey.chocolatey.win_chocolatey:
+    name: "{{ win_chocolatey_item.name }}"
+    version: "{{ win_chocolatey_item.version }}"
     state: present
-    pinned: yes
+    pinned: true
   when:
     - chocolatey_packages_pinned is defined
-  ignore_errors: yes
+  ignore_errors: true
   loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
-  tags: win_chocolatey
+  loop_control:
+    loop_var: win_chocolatey_item
+  tags:
+    - win_chocolatey
+    - pinned
 
 # Command line parameter --extra-vars "win_upgrade_pinned_packages=True"
 # unpin the packages so we can upgrade them
 #
 - name: unpin packages
-  win_chocolatey:
+  chocolatey.chocolatey.win_chocolatey:
     name: '{{ item.name }}'
     state: present
-    pinned: no
+    pinned: false
   when:
     - chocolatey_packages_remove_pin is defined
     - win_upgrade_pinned_packages is defined
-    - win_upgrade_pinned_packages == True
-  loop:  "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
+    - win_upgrade_pinned_packages
+  loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
   tags: win_chocolatey
 
 - name: feature enable allowGlobalConfirmation
-  raw: "choco feature enable -n=allowGlobalConfirmation"
-  register: feature
-  failed_when: feature.rc != 0
-  changed_when: False
+  chocolatey.chocolatey.win_chocolatey_feature:
+    name: allowGlobalConfirmation
+    state: enabled
   tags: win_chocolatey
 
 # 2019-05-01 Need 0.10.14 or higher for this feature to work and it's still in beta
 #
 - name: feature disable usePackageRepositoryOptimizations
-  raw: "choco feature disable -n=usePackageRepositoryOptimizations"
-  register: feature
-  failed_when: feature.rc != 0
-  changed_when: False
-  ignore_errors: True
+  chocolatey.chocolatey.win_chocolatey_feature:
+    name: usePackageRepositoryOptimizations
+    state: disabled
   tags: win_chocolatey
 
 - name: add private package repositories
-  raw: 'choco source add -n="{{ item.name }}" -s="{{ item.url }}" --priority="{{ item.priority | default(0) }}"'
-  register: private
-  failed_when: private.rc != 0
-  changed_when: False
+  chocolatey.chocolatey.win_chocolatey_source:
+    name: "{{  win_chocolatey_item.name }}"
+    state: present
+    source: "{{ item.url }}"
+    priority: "{{  win_chocolatey_item.priority | default(0) }}"
   when:
     - chocolatey_private_repositories is defined
-    - item.enabled == true
+    - win_chocolatey_item.enabled
   loop: "{{ chocolatey_private_repositories|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: enable private package repositories
-  raw: 'choco source enable -n="{{ item.name }}"'
-  register: source_enable
-  failed_when: source_enable.rc != 0
-  changed_when: False
+  chocolatey.chocolatey.win_chocolatey_source:
+    name: "{{ win_chocolatey_item.name }}"
+    state: present
   when:
     - chocolatey_private_repositories is defined
-    - item.enabled == true
+    - win_chocolatey_item.enabled
   loop: "{{ chocolatey_private_repositories|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: disable private package repositories
-  raw: 'choco source disable -n="{{ item.name }}"'
-  register: source_disable
-  failed_when: source_disable.rc != 0
-  changed_when: False
-  when:
-    - chocolatey_private_repositories is defined
-    - item.enabled == false
-  loop: "{{ chocolatey_private_repositories|list }}"
-  tags: win_chocolatey
+# - name: disable private package repositories
+#  chocolatey.chocolatey.win_chocolatey_source:
+#    name: "{{ item.name }}"
+#    state: disabled
+#  when:
+#    - chocolatey_private_repositories is defined
+#    - not item.enabled
+#  loop: "{{ chocolatey_private_repositories|list }}"
+#  tags: win_chocolatey
 
 - name: check if a service is installed
-  win_service:
-    name: "{{ item }}"
+  ansible.windows.win_service:
+    name: "{{ win_chocolatey_item }}"
   register: service_info
   when:
-    - chocolatey_services is defined 
+    - chocolatey_services is defined
   loop: "{{ chocolatey_services|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: stop services
-  win_service:
-    name: "{{ item.0 }}"
+  ansible.windows.win_service:
+    name: "{{ win_chocolatey_item.0 }}"
     state: stopped
   when:
-    - chocolatey_services is defined 
-    - item.1.exists == true
+    - chocolatey_services is defined
+    - win_chocolatey_item.1.exists
   loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- debug:
+- name: debug
+  ansible.builtin.debug:
     msg: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
   tags: win_chocolatey
-  
+
 - name: remove old/deprecated packages (choco)
-  win_chocolatey:
+  chocolatey.chocolatey.win_chocolatey:
     name: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
     state: "absent"
   when:
     - chocolatey_remove_packages is defined
   register: chocolatey_removed_packages
-  tags: 
+  tags:
     - win_chocolatey
     - win_chocolatey_remove
 
 - name: remove package from cache
-  win_file:
-    path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ item }}"
+  ansible.windows.win_file:
+    path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ win_chocolatey_item }}"
     state: absent
   when:
     - chocolatey_remove_packages is defined
   loop: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
-  tags: 
+  loop_control:
+    loop_var: win_chocolatey_item
+  tags:
     - win_chocolatey
     - win_chocolatey_remove
 
-- debug:
+- name: debug
+  ansible.builtin.debug:
+    msg: "jbuilder: {{ jbuilder_chocolatey_packages }} choco: {{ chocolatey_packages }}"
+  when:
+    - jbuilder_chocolatey_packages is defined
+  tags: win_chocolatey
+
+- name: debug
+  ansible.builtin.debug:
     msg: "Before install programs: {{ chocolatey_packages|flatten(levels=1) }}"
   tags: win_chocolatey
-    
+
 - name: install programs (choco)
-  win_chocolatey:
+  chocolatey.chocolatey.win_chocolatey:
     name: "{{ chocolatey_packages|flatten(levels=1)  }}"
     state: "present"
   when:
     - chocolatey_packages is defined
+  notify:
+    - "chocolatey notify"
   register: install
   tags: win_chocolatey
 
-- debug:
+- name: after install
+  ansible.builtin.debug:
     msg: "After install programs: {{ install }} and {{ chocolatey_packages|flatten(levels=1) }}"
-  tags: win_chocolatey
-
-- name: nofify install handlers
-  win_command: whoami
-  notify:
-    - "chocolatey notify"
-  when: install.changed == True
   tags: win_chocolatey
 
 # https://github.com/ansible/ansible/issues/39384
 #
 - name: Install msu (choco)
-  win_chocolatey:
-    name: "{{ item }}"
+  chocolatey.chocolatey.win_chocolatey:
+    name: "{{ win_chocolatey_item }}"
     state: "present"
   when:
     - chocolatey_msu is defined
   loop: "{{ chocolatey_msu|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   vars:
-    ansible_become: yes
+    ansible_become: true
     ansible_become_method: runas
     ansible_become_user: SYSTEM
   tags: win_chocolatey
 
 - name: update installed chocolatey packages
-  win_chocolatey:
+  chocolatey.chocolatey.win_chocolatey:
     name: all
     state: latest
   register: all
+  notify:
+    - "chocolatey notify"
   tags: win_chocolatey
 
-- debug:
+- name: update all
+  ansible.builtin.debug:
     msg: "update all: {{ all }}"
   tags: win_chocolatey
 
-- name: nofify update handlers
-  win_command: whoami
-  notify:
-    - "chocolatey notify"
-  when: all.changed == True
-  tags: win_chocolatey
-
 - name: start services
-  win_service:
-    name: "{{ item.0 }}"
+  ansible.windows.win_service:
+    name: "{{ win_chocolatey_item.0 }}"
     state: started
   when:
-    - chocolatey_services is defined 
-    - item.1.exists == true
-  loop:
-    - "{{ chocolatey_services|zip(service_info.results)|list }}"
+    - chocolatey_services is defined
+    - win_chocolatey_item.1.exists
+  loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey

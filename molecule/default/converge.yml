@@ -1,18 +1,21 @@
 ---
-  - name: Molecule Converge
-    hosts: windows
-    gather_facts: false
+- name: Molecule Converge
+  hosts: windows
+  gather_facts: false
 
-    vars:
-      ansible_user: vagrant
-      ansible_password: vagrant
-      ansible_port: 5986
-      ansible_connection: psrp
-      ansible_psrp_auth: ntlm
+  vars:
+    ansible_user: vagrant
+    ansible_password: vagrant
+    ansible_port: 5986
+    ansible_connection: psrp
+    ansible_psrp_auth: ntlm
 
-    environment:
+  environment:
+    TZ: "America/Chicago"     # Keep tzdata pacakge happy
+    DEBIAN_FRONTEND: "noninteractive"
 
-    pre_tasks:
+  pre_tasks:
 
-    roles:
-      - role: real_time_com.win_chocolatey
+  roles:
+    - role: jborean93.win_openssh
+    - role: real_time_com.win_chocolatey

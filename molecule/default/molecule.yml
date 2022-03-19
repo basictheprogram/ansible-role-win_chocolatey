@@ -1,35 +1,21 @@
 ---
-  dependency:
-    name: galaxy
-  driver:
-    name: vagrant
-    provider:
-      name: virtualbox
-  lint: |
-    set -e
-    yamllint .
-    ansible-lint
-  platforms:
-    - name: instance-1
-      interfaces:
-        - auto_config: true
-          network_name: private_network
-          type: dhcp
-        - virtualbox__intnet: test_network
-          network_name: private_network
-          ip: 192.168.0.2
-      box: "StefanScherer/windows_2019"
-      memory: 2048
-      cpus: 2
-      linked_clone: true
-      provider_options:
-        gui: true
-      provision: false
-      groups:
-        - windows
-  provisioner:
-    name: ansible
-    playbooks:
-      converge: ${MOLECULE_PLAYBOOK:-converge.yml}
-  verifier:
-    name: ansible
+dependency:
+  name: galaxy
+driver:
+  name: docker
+lint: |
+  set -e
+  yamllint .
+  ansible-lint
+platforms:
+  - name: servercore
+    hostname: windows
+    image: microsoft/windowsservercore:latest
+    docker_host: tcp://<windows docker host>:2375
+    command: ping -t localhost
+provisioner:
+  name: ansible
+  playbooks:
+    converge: ${MOLECULE_PLAYBOOK:-converge.yml}
+verifier:
+  name: ansible
