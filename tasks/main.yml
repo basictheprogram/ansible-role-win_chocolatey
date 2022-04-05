@@ -59,7 +59,7 @@
     pinned: true
   when:
     - chocolatey_packages_pinned is defined
-  ignore_errors: true
+  ignore_errors: true    # noqa ignore-errors
   loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
   loop_control:
     loop_var: win_chocolatey_item
@@ -72,7 +72,7 @@
 #
 - name: unpin packages
   chocolatey.chocolatey.win_chocolatey:
-    name: '{{ item.name }}'
+    name: '{{ win_chocolatey_item.name }}'
     state: present
     pinned: false
   when:
@@ -80,6 +80,8 @@
     - win_upgrade_pinned_packages is defined
     - win_upgrade_pinned_packages
   loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: feature enable allowGlobalConfirmation
@@ -100,7 +102,7 @@
   chocolatey.chocolatey.win_chocolatey_source:
     name: "{{  win_chocolatey_item.name }}"
     state: present
-    source: "{{ item.url }}"
+    source: "{{ win_chocolatey_item.url }}"
     priority: "{{  win_chocolatey_item.priority | default(0) }}"
   when:
     - chocolatey_private_repositories is defined

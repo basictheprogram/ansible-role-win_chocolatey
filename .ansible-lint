@@ -43,6 +43,7 @@ use_default_rules: true
 skip_list:
   - skip_this_tag
   - git-latest
+  - var-naming
 
 # Any rule that has the 'opt-in' tag will not be loaded unless its 'id' is
 # mentioned in the enable_list:
@@ -50,8 +51,15 @@ enable_list:
   - empty-string-compare    # opt-in
   - no-log-password    # opt-in
   - no-same-owner    # opt-in
-  # add yaml here if you want to avoid ignoring yaml checks when yamllint
-  # library is missing. Normally its absence just skips using that rule.
+  - fqcn-builtins
+  - meta-incorrect
+  - meta-no-info
+  - meta-no-tags
+  - meta-video-links
+  - no-tabs
+  - risky-file-permissions
+  - risky-octal
+  - risky-shell-pipe
   - yaml
 # Report only a subset of tags and fully ignore any others
 # tags:
