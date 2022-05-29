@@ -1,9 +1,11 @@
 ---
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
+# pre-commit autoupdate
+#
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.1.0
+    rev: v4.2.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -22,13 +24,27 @@ repos:
         entry: yamllint --strict -f parsable
 
   - repo: https://github.com/ansible/ansible-lint.git
-    rev: v6.0.2
+    rev: v6.2.1
     hooks:
       - id: ansible-lint
         files: \.(yaml|yml)$
         entry: ansible-lint  --force-color -v
 
   - repo: https://github.com/zricethezav/gitleaks
-    rev: v8.5.3
+    rev: v8.8.4
     hooks:
       - id: gitleaks
+
+  - repo: https://github.com/psf/black
+    rev: 22.3.0
+    hooks:
+      - id: black
+        language_version: python3.9
+
+  - repo: https://gitlab.com/pycqa/flake8
+    rev: 4.0.1
+    hooks:
+      - id: flake8
+        args:
+          - "--max-line-length=90"
+          - "--ignore=F401,F403"
