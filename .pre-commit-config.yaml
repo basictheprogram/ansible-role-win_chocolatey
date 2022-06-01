@@ -31,20 +31,6 @@ repos:
         entry: ansible-lint  --force-color -v
 
   - repo: https://github.com/zricethezav/gitleaks
-    rev: v8.8.4
+    rev: v8.8.5
     hooks:
       - id: gitleaks
-
-  - repo: https://github.com/psf/black
-    rev: 22.3.0
-    hooks:
-      - id: black
-        language_version: python3.9
-
-  - repo: https://gitlab.com/pycqa/flake8
-    rev: 4.0.1
-    hooks:
-      - id: flake8
-        args:
-          - "--max-line-length=90"
-          - "--ignore=F401,F403"
