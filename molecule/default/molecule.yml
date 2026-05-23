@@ -1,21 +1,29 @@
 ---
 dependency:
   name: galaxy
+  options:
+    requirements-file: requirements.yml
+
 driver:
   name: docker
-lint: |
-  set -e
-  yamllint .
-  ansible-lint
+
+# Windows containers require a Windows Docker host.
+# Set WINDOWS_DOCKER_HOST or replace the placeholder below with your host's address.
 platforms:
   - name: servercore
     hostname: windows
-    image: microsoft/windowsservercore:latest
-    docker_host: tcp://<windows docker host>:2375
+    image: mcr.microsoft.com/windows/servercore:ltsc2022
+    docker_host: tcp://${WINDOWS_DOCKER_HOST:-<windows docker host>}:2375
     command: ping -t localhost
+
 provisioner:
   name: ansible
   playbooks:
+    prepare: prepare.yml
     converge: ${MOLECULE_PLAYBOOK:-converge.yml}
+
 verifier:
-  name: ansible
+  name: testinfra
+  options:
+    v: true
+    tb: short

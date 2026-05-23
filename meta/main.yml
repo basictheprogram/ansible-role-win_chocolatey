@@ -2,14 +2,24 @@
 dependencies: []
 
 galaxy_info:
-  author: Bob Tanner
-  namespace: real_time_com
+  namespace: realtime
   role_name: win_chocolatey
-  description: win_chocolatey
-  company: Real Time Enterprises, Inc.
-  license: license (BSD, MIT)
-  min_ansible_version: "2.9"
+  author: "Bob Tanner"
+  company: "Real Time Enterprises, Inc."
+  description: >-
+    Installs and configures Chocolatey on Windows hosts. Manages package
+    installation, removal, upgrades, version pinning, Chocolatey feature flags,
+    and private repository sources. Aggregates package lists from host and group
+    vars for flexible inventory-driven package management.
+  license: "MIT"
+  min_ansible_version: "2.20"
   platforms:
     - name: Windows
+      versions:
+        - all
   galaxy_tags:
     - windows
+    - chocolatey
+    - packages
+    - packagemanager
+    - winchocolatey

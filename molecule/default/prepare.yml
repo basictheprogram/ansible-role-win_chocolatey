@@ -1,0 +1,21 @@
+---
+# prepare.yml — runs once before converge.yml.
+# Sets up the test environment on the Windows instance:
+#   - Installs and configures OpenSSH Server (jborean93.win_openssh)
+#
+# This is intentionally separate from converge.yml so that environment
+# scaffolding is not conflated with the role being tested.
+
+- name: Molecule Prepare
+  hosts: windows
+  gather_facts: false
+
+  vars:
+    ansible_user: vagrant
+    ansible_password: vagrant
+    ansible_port: 5986
+    ansible_connection: psrp
+    ansible_psrp_auth: ntlm
+
+  roles:
+    - role: jborean93.win_openssh

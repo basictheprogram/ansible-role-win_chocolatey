@@ -1,28 +1,5 @@
 ---
 # handlers file for roles/win_chocolatey
-
-# Command line parameter --extra-vars "win_upgrade_pinned_packages=True" so
-# we unpin the packages in tasks/main.yml so we can upgrade them and repin
-# them in the handler
-#
-- name: repin packages
-  chocolatey.chocolatey.win_chocolatey:
-    name: "{{  win_chocolatey_item.name }}"
-    version: "{{  win_chocolatey_item.version }}"
-    state: present
-    pinned: true
-  when:
-    - chocolatey_packages_pinned is defined
-    - win_upgrade_pinned_packages is defined
-    - win_upgrade_pinned_packages
-  ignore_errors: true    # noqa ignore-errors
-  loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
-  loop_control:
-    loop_var: win_chocolatey_item
-  tags: win_chocolatey
-
-- name: debug
-  ansible.builtin.debug:
-    msg: "dummy handler"
-  listen: "chocolatey notify"
-  tags: win_chocolatey
+# No handlers are currently required.
+# Pin/upgrade lifecycle is handled inline via the ignore_pinned parameter
+# on the "Update all installed chocolatey packages" task.

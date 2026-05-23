@@ -1,22 +1,56 @@
-*******
-Docker driver installation guide
-*******
+Molecule Test Environment — Installation
+=========================================
 
 Requirements
-============
+------------
 
-* Docker Engine
+* Python >= 3.11
+* A **Windows** Docker host (Windows containers cannot run on Linux Docker).
+  Set the ``WINDOWS_DOCKER_HOST`` environment variable to its IP or hostname.
 
-Install
-=======
+Install Python dependencies
+---------------------------
 
-Please refer to the `Virtual environment`_ documentation for installation best
-practices. If not using a virtual environment, please consider passing the
-widely recommended `'--user' flag`_ when invoking ``pip``.
+Use a virtual environment::
 
-.. _Virtual environment: https://virtualenv.pypa.io/en/latest/
-.. _'--user' flag: https://packaging.python.org/tutorials/installing-packages/#installing-to-the-user-site
+    python3 -m venv .venv
+    source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
-.. code-block:: bash
+    pip install \
+        molecule \
+        "molecule-plugins[docker]" \
+        ansible-core>=2.20 \
+        pytest-testinfra \
+        pypsrp
 
-    $ python3 -m pip install 'molecule[docker]'
+Install Galaxy role dependencies
+---------------------------------
+
+::
+
+    ansible-galaxy role install -r molecule/default/requirements.yml
+
+Running the tests
+-----------------
+
+Full sequence (create → prepare → converge → idempotence → verify → destroy)::
+
+    export WINDOWS_DOCKER_HOST=<your-windows-docker-host>
+    molecule test
+
+Individual steps::
+
+    molecule create
+    molecule prepare       # installs OpenSSH on the Windows instance
+    molecule converge      # applies realtime.win_chocolatey
+    molecule idempotence   # re-runs converge, asserts zero changes
+    molecule verify        # runs pytest / testinfra tests
+    molecule destroy
+
+Run only the testinfra tests against an already-converged instance::
+
+    molecule verify
+
+Run pytest directly (requires MOLECULE_INVENTORY_FILE to be set by molecule)::
+
+    molecule verify -- -v --tb=long

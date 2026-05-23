@@ -1,36 +1,23 @@
 ---
-- name: remove old/deprecated packages (choco)
+- name: Remove old/deprecated packages via chocolatey
   chocolatey.chocolatey.win_chocolatey:
-    name: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
-    state: "absent"
+    name: "{{ chocolatey_remove_packages | flatten(levels=1) }}"
+    state: absent
   when:
     - chocolatey_remove_packages is defined
-  register: chocolatey_removed_packages
   tags:
     - win_chocolatey
     - win_chocolatey_remove
 
-- name: remove package from cache
+- name: Remove packages from cache
   ansible.windows.win_file:
     path: "{{ ansible_env.TEMP }}\\chocolatey\\{{ win_chocolatey_item }}"
     state: absent
   when:
     - chocolatey_remove_packages is defined
-  loop: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
+  loop: "{{ chocolatey_remove_packages | flatten(levels=1) }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags:
     - win_chocolatey
     - win_chocolatey_remove
-
-- name: debug
-  ansible.builtin.debug:
-    msg: "jbuilder: {{ jbuilder_chocolatey_packages }} choco: {{ chocolatey_packages }}"
-  when:
-    - jbuilder_chocolatey_packages is defined
-  tags: win_chocolatey
-
-- name: debug
-  ansible.builtin.debug:
-    msg: "Before install programs: {{ chocolatey_packages|flatten(levels=1) }}"
-  tags: win_chocolatey

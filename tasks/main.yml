@@ -1,57 +1,80 @@
 ---
 # tasks file for roles/win_chocolatey
 
-- name: set chocolatey packages
+- name: Run preflight checks
+  ansible.builtin.include_tasks: preflight.yml
+  tags: always
+
+# Aggregate package lists from any hostvars whose name ends with the expected
+# suffix — allows inventory groups to each contribute their own list.
+- name: Set chocolatey packages
   ansible.builtin.set_fact:
-    chocolatey_packages: "{{ chocolatey_packages|union(query('vars', win_chocolatey_set_fact)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages$')|list }}"
+    chocolatey_packages: "{{ chocolatey_packages | union(query('vars', win_chocolatey_set_fact)) }}"
+  loop: "{{ hostvars[inventory_hostname] | select('match', '.*chocolatey_packages$') | list }}"
   loop_control:
     loop_var: win_chocolatey_set_fact
   tags: win_chocolatey
 
-- name: set chocolatey msu
+- name: Set chocolatey msu packages
   ansible.builtin.set_fact:
-    chocolatey_msu: "{{ chocolatey_msu|union(lookup('vars', win_chocolatey_item)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_msu$')|list }}"
+    chocolatey_msu: "{{ chocolatey_msu | union(lookup('vars', win_chocolatey_item)) }}"
+  loop: "{{ hostvars[inventory_hostname] | select('match', '.*chocolatey_msu$') | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: set chocolatey packages to pin
+- name: Set chocolatey packages to pin
   ansible.builtin.set_fact:
-    chocolatey_packages_pinned: "{{ chocolatey_packages_pinned|union(query('vars', win_chocolatey_item)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_packages_pinned$')|list }}"
+    chocolatey_packages_pinned: "{{ chocolatey_packages_pinned | union(query('vars', win_chocolatey_item)) }}"
+  loop: "{{ hostvars[inventory_hostname] | select('match', '.*chocolatey_packages_pinned$') | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: set chocolatey packages to remove
+- name: Set chocolatey packages to remove
   ansible.builtin.set_fact:
-    chocolatey_remove_packages: "{{ chocolatey_remove_packages|union(query('vars', win_chocolatey_item)) }}"
-  loop: "{{ hostvars[inventory_hostname]|select('match','.*chocolatey_remove_packages$')|list }}"
+    chocolatey_remove_packages: "{{ chocolatey_remove_packages | union(query('vars', win_chocolatey_item)) }}"
+  loop: "{{ hostvars[inventory_hostname] | select('match', '.*chocolatey_remove_packages$') | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: install chocolatey
+- name: Install chocolatey
   chocolatey.chocolatey.win_chocolatey:
     name: chocolatey
     state: present
   tags: win_chocolatey
 
-- name: debug
-  ansible.builtin.debug:
-    msg: "Pinned {{ chocolatey_packages_pinned|flatten(levels=1) }}"
-  when:
-    - chocolatey_packages_pinned is defined
-  tags:
-    - win_chocolatey
-    - pinned
+- name: Enable feature allowGlobalConfirmation
+  chocolatey.chocolatey.win_chocolatey_feature:
+    name: allowGlobalConfirmation
+    state: enabled
+  tags: win_chocolatey
 
-# By default we pin and enforce the pin on the list of packages in
-# chocolatey_packages_pinned
-#
-- name: pin packages
+- name: Disable feature usePackageRepositoryOptimizations
+  chocolatey.chocolatey.win_chocolatey_feature:
+    name: usePackageRepositoryOptimizations
+    state: disabled
+  tags: win_chocolatey
+
+# state: present adds and enables the source in one step.
+- name: Configure private package repositories
+  chocolatey.chocolatey.win_chocolatey_source:
+    name: "{{ win_chocolatey_item.name }}"
+    state: present
+    source: "{{ win_chocolatey_item.url }}"
+    priority: "{{ win_chocolatey_item.priority | default(0) }}"
+  when:
+    - chocolatey_private_repositories is defined
+    - win_chocolatey_item.enabled
+  loop: "{{ chocolatey_private_repositories | list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
+  tags: win_chocolatey
+
+# Pin packages at a specific version. Pass --extra-vars "win_upgrade_pinned_packages=true"
+# to allow upgrades of pinned packages during the "Update all" step below.
+- name: Pin packages
   chocolatey.chocolatey.win_chocolatey:
     name: "{{ win_chocolatey_item.name }}"
     version: "{{ win_chocolatey_item.version }}"
@@ -60,139 +83,57 @@
   when:
     - chocolatey_packages_pinned is defined
   ignore_errors: true    # noqa ignore-errors
-  loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
+  loop: "{{ chocolatey_packages_pinned | flatten(levels=1) }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags:
     - win_chocolatey
     - pinned
 
-# Command line parameter --extra-vars "win_upgrade_pinned_packages=True"
-# unpin the packages so we can upgrade them
-#
-- name: unpin packages
-  chocolatey.chocolatey.win_chocolatey:
-    name: '{{ win_chocolatey_item.name }}'
-    state: present
-    pinned: false
-  when:
-    - chocolatey_packages_remove_pin is defined
-    - win_upgrade_pinned_packages is defined
-    - win_upgrade_pinned_packages
-  loop: "{{ chocolatey_packages_pinned|flatten(levels=1) }}"
-  loop_control:
-    loop_var: win_chocolatey_item
-  tags: win_chocolatey
-
-- name: feature enable allowGlobalConfirmation
-  chocolatey.chocolatey.win_chocolatey_feature:
-    name: allowGlobalConfirmation
-    state: enabled
-  tags: win_chocolatey
-
-# 2019-05-01 Need 0.10.14 or higher for this feature to work and it's still in beta
-#
-- name: feature disable usePackageRepositoryOptimizations
-  chocolatey.chocolatey.win_chocolatey_feature:
-    name: usePackageRepositoryOptimizations
-    state: disabled
-  tags: win_chocolatey
-
-- name: add private package repositories
-  chocolatey.chocolatey.win_chocolatey_source:
-    name: "{{  win_chocolatey_item.name }}"
-    state: present
-    source: "{{ win_chocolatey_item.url }}"
-    priority: "{{  win_chocolatey_item.priority | default(0) }}"
-  when:
-    - chocolatey_private_repositories is defined
-    - win_chocolatey_item.enabled
-  loop: "{{ chocolatey_private_repositories|list }}"
-  loop_control:
-    loop_var: win_chocolatey_item
-  tags: win_chocolatey
-
-- name: enable private package repositories
-  chocolatey.chocolatey.win_chocolatey_source:
-    name: "{{ win_chocolatey_item.name }}"
-    state: present
-  when:
-    - chocolatey_private_repositories is defined
-    - win_chocolatey_item.enabled
-  loop: "{{ chocolatey_private_repositories|list }}"
-  loop_control:
-    loop_var: win_chocolatey_item
-  tags: win_chocolatey
-
-# - name: disable private package repositories
-#  chocolatey.chocolatey.win_chocolatey_source:
-#    name: "{{ item.name }}"
-#    state: disabled
-#  when:
-#    - chocolatey_private_repositories is defined
-#    - not item.enabled
-#  loop: "{{ chocolatey_private_repositories|list }}"
-#  tags: win_chocolatey
-
-- name: check if a service is installed
+- name: Check if a service is installed
   ansible.windows.win_service:
     name: "{{ win_chocolatey_item }}"
-  register: service_info
+  register: win_chocolatey_service_info
   when:
     - chocolatey_services is defined
-  loop: "{{ chocolatey_services|list }}"
+  loop: "{{ chocolatey_services | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: stop services
+- name: Stop services
   ansible.windows.win_service:
     name: "{{ win_chocolatey_item.0 }}"
     state: stopped
   when:
     - chocolatey_services is defined
     - win_chocolatey_item.1.exists
-  loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
+  loop: "{{ chocolatey_services | zip(win_chocolatey_service_info.results) | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
-- name: debug
-  ansible.builtin.debug:
-    msg: "{{ chocolatey_remove_packages|flatten(levels=1) }}"
-  tags: win_chocolatey
-
 # win_chocolatey/-/issues/10
-#
-- name: include_tasks uninstall.yml
-  include_tasks: uninstall.yml
+- name: Include uninstall tasks
+  ansible.builtin.include_tasks: uninstall.yml
   tags: win_chocolatey
 
-- name: install programs (choco)
+- name: Install packages via chocolatey
   chocolatey.chocolatey.win_chocolatey:
-    name: "{{ chocolatey_packages|flatten(levels=1)  }}"
-    state: "present"
+    name: "{{ chocolatey_packages | flatten(levels=1) }}"
+    state: present
   when:
     - chocolatey_packages is defined
-  notify:
-    - "chocolatey notify"
-  register: install
   tags: win_chocolatey
 
-- name: after install
-  ansible.builtin.debug:
-    msg: "After install programs: {{ install }} and {{ chocolatey_packages|flatten(levels=1) }}"
-  tags: win_chocolatey
-
-# https://github.com/ansible/ansible/issues/39384
-#
-- name: Install msu (choco)
+# MSU packages require SYSTEM elevation — see https://github.com/ansible/ansible/issues/39384
+- name: Install msu packages via chocolatey
   chocolatey.chocolatey.win_chocolatey:
     name: "{{ win_chocolatey_item }}"
-    state: "present"
+    state: present
   when:
     - chocolatey_msu is defined
-  loop: "{{ chocolatey_msu|list }}"
+  loop: "{{ chocolatey_msu | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   vars:
@@ -201,28 +142,23 @@
     ansible_become_user: SYSTEM
   tags: win_chocolatey
 
-- name: update installed chocolatey packages
+# ignore_pinned requires chocolatey.chocolatey >= 1.6.0.
+# Pass --extra-vars "win_upgrade_pinned_packages=true" to also upgrade pinned packages.
+- name: Update all installed chocolatey packages
   chocolatey.chocolatey.win_chocolatey:
     name: all
     state: latest
-  register: all
-  notify:
-    - "chocolatey notify"
+    ignore_pinned: "{{ win_upgrade_pinned_packages | default(false) }}"
   tags: win_chocolatey
 
-- name: update all
-  ansible.builtin.debug:
-    msg: "update all: {{ all }}"
-  tags: win_chocolatey
-
-- name: start services
+- name: Start services
   ansible.windows.win_service:
     name: "{{ win_chocolatey_item.0 }}"
     state: started
   when:
     - chocolatey_services is defined
     - win_chocolatey_item.1.exists
-  loop: "{{ chocolatey_services|zip(service_info.results)|list }}"
+  loop: "{{ chocolatey_services | zip(win_chocolatey_service_info.results) | list }}"
   loop_control:
     loop_var: win_chocolatey_item
   tags: win_chocolatey

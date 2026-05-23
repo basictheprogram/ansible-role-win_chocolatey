@@ -1,0 +1,14 @@
+---
+# Roles required by the molecule test environment.
+#
+# Install with:
+#   ansible-galaxy role install -r molecule/default/requirements.yml
+#
+# jborean93.win_openssh installs and configures OpenSSH Server on the Windows
+# test instance so Ansible can connect via SSH in addition to WinRM/PSRP.
+# It is run in prepare.yml before the role under test is applied.
+
+roles:
+  - name: jborean93.win_openssh
+    src: jborean93.win_openssh
+    version: master
