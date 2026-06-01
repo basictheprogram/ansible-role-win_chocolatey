@@ -1,5 +1,7 @@
 # realtime.win_chocolatey
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Installs and configures [Chocolatey](https://chocolatey.org) on Windows hosts.
 Manages package installation, removal, upgrades, and version pinning. Supports
 Chocolatey feature flags, private repository sources, and service
