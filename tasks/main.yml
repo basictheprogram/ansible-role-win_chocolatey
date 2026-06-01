@@ -39,6 +39,14 @@
     loop_var: win_chocolatey_item
   tags: win_chocolatey
 
+- name: Set chocolatey packages with ignored checksums
+  ansible.builtin.set_fact:
+    chocolatey_packages_ignore_checksums: "{{ chocolatey_packages_ignore_checksums | union(query('vars', win_chocolatey_item)) }}"
+  loop: "{{ hostvars[inventory_hostname] | select('match', '.*chocolatey_packages_ignore_checksums$') | list }}"
+  loop_control:
+    loop_var: win_chocolatey_item
+  tags: win_chocolatey
+
 - name: Install chocolatey
   chocolatey.chocolatey.win_chocolatey:
     name: chocolatey
@@ -126,6 +134,19 @@
     - chocolatey_packages is defined
   tags: win_chocolatey
 
+# Packages that require --ignore-checksums are installed individually.
+- name: Install checksum-ignored packages via chocolatey
+  chocolatey.chocolatey.win_chocolatey:
+    name: "{{ win_chocolatey_item }}"
+    state: present
+    ignore_checksums: true
+  when:
+    - chocolatey_packages_ignore_checksums | length > 0
+  loop: "{{ chocolatey_packages_ignore_checksums | flatten(levels=1) }}"
+  loop_control:
+    loop_var: win_chocolatey_item
+  tags: win_chocolatey
+
 # MSU packages require SYSTEM elevation — see https://github.com/ansible/ansible/issues/39384
 - name: Install msu packages via chocolatey
   chocolatey.chocolatey.win_chocolatey:
@@ -142,6 +163,14 @@
     ansible_become_user: SYSTEM
   tags: win_chocolatey
 
+# Build the effective except list: explicit exclusions + checksum-ignored packages.
+# Both sets are skipped by upgrade-all and handled by their own upgrade tasks.
+- name: Set effective upgrade-all except list
+  ansible.builtin.set_fact:
+    win_chocolatey_upgrade_except_effective: >-
+      {{ (chocolatey_upgrade_except + chocolatey_packages_ignore_checksums) | unique | list }}
+  tags: win_chocolatey
+
 # ignore_pinned requires chocolatey.chocolatey >= 1.6.0.
 # Pass --extra-vars "win_upgrade_pinned_packages=true" to also upgrade pinned packages.
 - name: Update all installed chocolatey packages
@@ -149,6 +178,40 @@
     name: all
     state: latest
     ignore_pinned: "{{ win_upgrade_pinned_packages | default(false) }}"
+  when: win_chocolatey_upgrade_except_effective | length == 0
+  tags: win_chocolatey
+
+# win_chocolatey has no native --except parameter; win_shell is required.
+# win_shell (PowerShell) preserves the double-quote wrapper that choco's --except
+# parser requires — win_command strips them at the CreateProcess boundary.
+# changed_when: choco prints "upgraded 0/N" when nothing changed.
+# failed_when: only fail if choco produced no upgrade summary at all (crash/bad
+# invocation). Partial package failures return non-zero but still print the
+# summary line — matching the tolerance of the win_chocolatey module.
+- name: Update all installed chocolatey packages (with exceptions)
+  ansible.windows.win_shell: >-
+    & choco upgrade all -y
+    "--except='{{ win_chocolatey_upgrade_except_effective | join("','") }}'"
+    {{ win_upgrade_pinned_packages | default(false) | ternary('--ignore-pinned', '') }}
+  register: win_chocolatey_upgrade_result
+  changed_when: "'upgraded 0/' not in win_chocolatey_upgrade_result.stdout"
+  failed_when:
+    - win_chocolatey_upgrade_result.rc != 0
+    - "'Chocolatey upgraded' not in win_chocolatey_upgrade_result.stdout"
+  when: win_chocolatey_upgrade_except_effective | length > 0
+  tags: win_chocolatey
+
+# Upgrade checksum-ignored packages individually after the bulk upgrade.
+- name: Upgrade checksum-ignored packages via chocolatey
+  chocolatey.chocolatey.win_chocolatey:
+    name: "{{ win_chocolatey_item }}"
+    state: latest
+    ignore_checksums: true
+  when:
+    - chocolatey_packages_ignore_checksums | length > 0
+  loop: "{{ chocolatey_packages_ignore_checksums | flatten(levels=1) }}"
+  loop_control:
+    loop_var: win_chocolatey_item
   tags: win_chocolatey
 
 - name: Start services

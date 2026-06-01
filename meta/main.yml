@@ -12,6 +12,7 @@ galaxy_info:
     and private repository sources. Aggregates package lists from host and group
     vars for flexible inventory-driven package management.
   license: "MIT"
+  issue_tracker_url: "https://gitlab.real-time.com/ansible-roles/win_chocolatey/-/issues"
   min_ansible_version: "2.20"
   platforms:
     - name: Windows
@@ -23,3 +24,8 @@ galaxy_info:
     - packages
     - packagemanager
     - winchocolatey
+    - windowsserver
+    - packageinstall
+    - softwaremanagement
+    - featureflags
+    - privaterepo

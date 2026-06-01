@@ -1,0 +1,128 @@
+---
+# meta/argument_specs.yml
+# Documents the public interface for the win_chocolatey role.
+# Every key in defaults/main.yml and vars/main.yml is listed here.
+
+argument_specs:
+  main:
+    short_description: >-
+      Install and configure Chocolatey on Windows hosts.
+    description: >-
+      Aggregates package lists from hostvars, bootstraps Chocolatey,
+      manages feature flags and private sources, installs/pins/removes
+      packages, and wraps package operations with optional service
+      stop/start.
+    options:
+      chocolatey_packages:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Base list of Chocolatey packages to install. The role also
+          discovers and unions any hostvars key ending with
+          '_chocolatey_packages', so this variable rarely needs to be
+          set directly.
+
+      chocolatey_msu:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          MSU/Windows Update packages to install under SYSTEM elevation.
+          The role discovers hostvars keys ending with '_chocolatey_msu'
+          and unions them into this list.
+
+      chocolatey_remove_packages:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Packages to uninstall. Cache entries for each package are also
+          removed. Discovered from hostvars keys ending with
+          '_chocolatey_remove_packages'.
+
+      chocolatey_packages_pinned:
+        type: list
+        elements: dict
+        default: []
+        description: >-
+          Packages to install at a fixed version and pin against
+          'choco upgrade all'. Each entry must have 'name' (str) and
+          'version' (str). Discovered from hostvars keys ending with
+          '_chocolatey_packages_pinned'.
+        options:
+          name:
+            type: str
+            required: true
+            description: Chocolatey package ID.
+          version:
+            type: str
+            required: true
+            description: Exact version string to install and pin.
+
+      chocolatey_private_repositories:
+        type: list
+        elements: dict
+        required: false
+        description: >-
+          Private Chocolatey sources to register on the target host.
+          Each entry is validated by the preflight task.
+        options:
+          name:
+            type: str
+            required: true
+            description: Source name as it will appear in 'choco source list'.
+          url:
+            type: str
+            required: true
+            description: URL of the NuGet/Chocolatey feed.
+          enabled:
+            type: bool
+            required: true
+            description: Whether to enable the source after adding it.
+          priority:
+            type: int
+            required: false
+            default: 0
+            description: >-
+              Source priority. Lower numbers are searched first.
+              0 means no preference.
+
+      chocolatey_services:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Windows service names to stop before package operations and
+          restart afterward. Useful when packages replace a running
+          service binary.
+
+      win_upgrade_pinned_packages:
+        type: bool
+        default: false
+        description: >-
+          When true, pinned packages are included in the
+          'choco upgrade all' run via ignore_pinned: false.
+          Intended to be passed as an extra-var at run time.
+          Requires chocolatey.chocolatey >= 1.6.0.
+
+      chocolatey_packages_ignore_checksums:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Packages that must be installed and upgraded with
+          --ignore-checksums. Discovered from hostvars keys ending with
+          '_chocolatey_packages_ignore_checksums'. These packages are
+          automatically excluded from the 'choco upgrade all' step and
+          upgraded individually via a dedicated task.
+
+      chocolatey_upgrade_except:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Packages to skip during 'choco upgrade all', for reasons
+          unrelated to checksum handling. Packages in
+          chocolatey_packages_ignore_checksums are always excluded from
+          upgrade-all automatically and do not need to be listed here.

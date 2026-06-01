@@ -1,2 +1,23 @@
 ---
 # defaults file for roles/win_chocolatey
+
+# Seed values for the package lists aggregated at runtime.
+# The role unions hostvars keys matching the corresponding suffix
+# patterns into these lists, so these typically stay empty.
+chocolatey_packages: []
+chocolatey_msu: []
+chocolatey_remove_packages: []
+chocolatey_packages_pinned: []
+
+# Packages that require --ignore-checksums during install and upgrade.
+# Discovered from hostvars keys ending with '_chocolatey_packages_ignore_checksums'.
+# These packages are automatically excluded from the 'upgrade all' step
+# and upgraded individually via a dedicated task.
+chocolatey_packages_ignore_checksums: []
+
+# Additional packages to skip during 'choco upgrade all'.
+# Use when a package should be excluded from upgrade-all for reasons
+# other than checksum handling (e.g. packages managed outside this role).
+# Packages in chocolatey_packages_ignore_checksums are always excluded
+# from upgrade-all without needing to be listed here as well.
+chocolatey_upgrade_except: []

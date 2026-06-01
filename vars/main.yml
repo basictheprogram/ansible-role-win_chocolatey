@@ -1,9 +1,4 @@
 ---
 # vars file for roles/win_chocolatey
-
-# Initialize variable
-#
-chocolatey_packages: []
-chocolatey_msu: []
-chocolatey_remove_packages: []
-chocolatey_packages_pinned: []
+# OS-specific overrides loaded via include_vars + first_found go here.
+# This file serves as the first_found fallback when no OS-specific file matches.

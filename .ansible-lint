@@ -51,3 +51,4 @@ mock_modules:
   - chocolatey.chocolatey.win_chocolatey_source
   - ansible.windows.win_service
   - ansible.windows.win_file
+  - ansible.windows.win_shell

@@ -1,0 +1,7 @@
+*.py[cod]
+.ansible/
+.cache/
+.venv/
+__pycache__/
+molecule/.cache/
+venv/
